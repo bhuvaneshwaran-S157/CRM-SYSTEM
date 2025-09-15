@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: crm-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: crm_db
+      MYSQL_USER: crm_user
+      MYSQL_PASSWORD: crm_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - crm-network
+
+  backend:
+    build: ./backend
+    container_name: crm-backend
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: crm_db
+      DB_USERNAME: crm_user
+      DB_PASSWORD: crm_password
+      JWT_SECRET: mySecretKey123456789012345678901234567890
+      CORS_ORIGINS: http://localhost:3000
+      DDL_AUTO: update
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+    networks:
+      - crm-network
+
+  frontend:
+    build: ./frontend
+    container_name: crm-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - crm-network
+
+volumes:
+  mysql_data:
+
+networks:
+  crm-network:
+    driver: bridge
